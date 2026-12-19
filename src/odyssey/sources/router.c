@@ -11,6 +11,10 @@
 #include <time.h>
 
 static void clear_stats(struct ConnectionStats *yb_stats, const int yb_max_pools) {
+	/* YB: No stats segment is attached when YSQL_CONN_MGR_STATS_KEY is unset. */
+	if (yb_stats == NULL)
+		return;
+
     for (int i = YB_TXN_POOL_STATS_START_INDEX; i < yb_max_pools; i++) {
         yb_stats[i].active_clients = 0;
 		yb_stats[i].queued_clients = 0;

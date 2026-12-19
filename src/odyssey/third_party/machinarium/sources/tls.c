@@ -13,14 +13,25 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+
+/*
+ * YB: The standalone build (YB_CM_STANDALONE) does not compile
+ * be-secure-openssl.c, so it has no be_tls_init() to hand the server context
+ * to. It always takes the machinarium-managed path below.
+ */
+#ifndef YB_CM_STANDALONE
 #include "yb_pg_tls_link_support.h"
 
 /* YB: Defined in be-secure-openssl.c when built under YB_CONN_MGR. */
 extern int be_tls_init(bool isServerStart);
 extern SSL_CTX *yb_be_tls_take_context(void);
+#endif
 
 static bool yb_full_tls_handshake(void)
 {
+#ifdef YB_CM_STANDALONE
+	return false;
+#else
 	static int cached = -1;
 	if (cached == -1) {
 		const char *v = getenv("YB_YSQL_CONN_MGR_FULL_TLS_HANDSHAKE");
@@ -28,6 +39,7 @@ static bool yb_full_tls_handshake(void)
 		cached = (v == NULL || strcmp(v, "false") != 0) ? 1 : 0;
 	}
 	return cached != 0;
+#endif
 }
 
 #if !USE_BORINGSSL && (OPENSSL_VERSION_NUMBER < 0x10100000L)
@@ -259,6 +271,7 @@ SSL_CTX *mm_tls_get_context(mm_io_t *io, int is_client)
 		ssl_method = (SSL_METHOD *)SSLv23_client_method();
 	}
 	else {
+#ifndef YB_CM_STANDALONE
 		if (yb_full_tls_handshake()) {
 			int rc;
 
@@ -292,6 +305,7 @@ SSL_CTX *mm_tls_get_context(mm_io_t *io, int is_client)
 			*/
 			goto cache;
 		}
+#endif
 		ssl_method = (SSL_METHOD *)SSLv23_server_method();
 	}
 	ctx = SSL_CTX_new(ssl_method);
@@ -382,7 +396,9 @@ SSL_CTX *mm_tls_get_context(mm_io_t *io, int is_client)
 
 		SSL_CTX_set_options(ctx, SSL_OP_CIPHER_SERVER_PREFERENCE);
 	}
+#ifndef YB_CM_STANDALONE
 cache:
+#endif
 	ctx_container = malloc(sizeof(*ctx_container));
 	if (ctx_container == NULL) {
 		goto error;

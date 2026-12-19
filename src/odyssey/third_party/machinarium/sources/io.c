@@ -556,6 +556,16 @@ ssize_t mm_io_write(mm_io_t *io, void *buf, size_t size)
 	return -1;
 }
 
+/*
+ * YB: One write attempt that never yields the coroutine, for callers that
+ * hold locks. Goes through TLS when the connection has it.
+ */
+MACHINE_API ssize_t yb_machine_write_nowait(machine_io_t *obj, char *buf,
+					    int size)
+{
+	return mm_io_write(mm_cast(mm_io_t *, obj), buf, size);
+}
+
 ssize_t mm_io_read(mm_io_t *io, void *buf, size_t size)
 {
 	mm_errno_set(0);

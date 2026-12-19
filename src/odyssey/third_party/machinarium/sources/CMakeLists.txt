@@ -41,7 +41,13 @@ set(machine_src
     dns.c
     wait_list.c
     zpq_stream.c
-    compression.c
+    compression.c)
+
+# The standalone build (standalone/CMakeLists.txt) has no YugabyteDB Postgres
+# tree to take be-secure-openssl.c from; tls.c then always builds the server
+# SSL_CTX itself.
+if(NOT YB_ODYSSEY_STANDALONE)
+    list(APPEND machine_src
     # mm_tls_get_context() builds the server SSL_CTX through be_tls_init();
     # The definition lives in this archive so that every consumer resolves
     # it without linking the odyssey executable (like odyssey_test and
@@ -49,6 +55,7 @@ set(machine_src
     # yb_pg_tls_link_support.h, which in turn reads mm_io_t/mm_tls_t internals,
     # so the two archives would be mutually undefined.
     ${YB_SRC_ROOT}/src/postgres/src/backend/libpq/be-secure-openssl.c)
+endif()
 
 add_library(machine_library_static STATIC ${machine_src})
 set_target_properties(machine_library_static PROPERTIES OUTPUT_NAME ${machine_library})

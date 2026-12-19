@@ -664,7 +664,13 @@ int od_auth_frontend(od_client_t *client)
 	int rc;
 
 #ifdef YB_SUPPORT_FOUND
-	if (instance->config.yb_use_auth_backend)
+	if (instance->config.yb_use_login_function)
+	{
+		/* AuthOk packet or Auth Failed FATAL response is already sent. */
+		if (yb_auth_frontend_login_function(client) == -1)
+			return -1;
+	}
+	else if (instance->config.yb_use_auth_backend)
 	{
 		rc = yb_auth_via_auth_backend(client);
 

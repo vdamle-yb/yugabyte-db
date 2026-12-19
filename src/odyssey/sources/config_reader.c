@@ -150,6 +150,8 @@ typedef enum {
 
 	/* YB */
 	OD_YB_USE_AUTH_BACKEND,
+	OD_YB_USE_LOGIN_FUNCTION,
+	OD_YB_TEST_SKIP_PASSWORD_CHECK,
 	OD_YB_CERT_AUTH,
 	OD_YB_ENABLE_MULTI_ROUTE_POOL,
 	OD_YB_YSQL_MAX_CONNECTIONS,
@@ -346,6 +348,9 @@ static od_keyword_t od_config_keywords[] = {
 
 	/* YB */
 	od_keyword("yb_use_auth_backend", OD_YB_USE_AUTH_BACKEND),
+	od_keyword("yb_use_login_function", OD_YB_USE_LOGIN_FUNCTION),
+	od_keyword("TEST_yb_skip_password_check",
+		   OD_YB_TEST_SKIP_PASSWORD_CHECK),
 	od_keyword("yb_cert_auth", OD_YB_CERT_AUTH),
 	od_keyword("yb_enable_multi_route_pool", OD_YB_ENABLE_MULTI_ROUTE_POOL),
 	od_keyword("yb_ysql_max_connections", OD_YB_YSQL_MAX_CONNECTIONS),
@@ -2622,6 +2627,21 @@ static int od_config_reader_parse(od_config_reader_t *reader,
 				goto error;
 			}
 			continue;
+		/* yb_use_login_function */
+		case OD_YB_USE_LOGIN_FUNCTION:
+			if (!od_config_reader_yes_no(
+				    reader, &config->yb_use_login_function)) {
+				goto error;
+			}
+			continue;
+		/* TEST_yb_skip_password_check */
+		case OD_YB_TEST_SKIP_PASSWORD_CHECK:
+			if (!od_config_reader_yes_no(
+				    reader,
+				    &config->TEST_yb_skip_password_check)) {
+				goto error;
+			}
+			continue;
 		/* yb_cert_auth */
 		case OD_YB_CERT_AUTH:
 			if (!od_config_reader_yes_no(reader,
@@ -2779,8 +2799,11 @@ void yb_read_conf_from_env_var(od_rules_t *rules, od_config_t *config,
 
 	const char *yb_password = getenv("YB_YSQL_CONN_MGR_PASSWORD");
 
-	/* strlen returns 0 if the env var is not set. */
-	const int yb_password_len = strlen(yb_password);
+	/*
+	 * YB: The env var is unset when conn mgr does not log in to the backend
+	 * with a password. The rules then keep their own storage_password.
+	 */
+	const int yb_password_len = yb_password ? strlen(yb_password) : 0;
 
 	const char *yb_ctrl_username = getenv("YB_YSQL_CONN_MGR_USER");
 	if (yb_ctrl_username == NULL) {
@@ -2793,13 +2816,11 @@ void yb_read_conf_from_env_var(od_rules_t *rules, od_config_t *config,
 	}
 
 	/*
-	 * YB: Connections from Ysql Connection Manager will be authenticated
-	 * via yb-tserver-key. Control connections use yb_ctrl_username and
-	 * yb_ctrl_dbname. Therefore, all three must be non-null.
+	 * YB: Control connections use yb_ctrl_username and yb_ctrl_dbname, so
+	 * both must be non-null. yb_password, the yb-tserver-key, may be null.
 	 */
 	assert(yb_ctrl_username != NULL);
 	assert(yb_ctrl_dbname != NULL);
-	assert(yb_password != NULL);
 
 	od_list_t *i;
 	/* rules */

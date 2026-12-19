@@ -83,8 +83,12 @@ find_package(Threads REQUIRED)
 add_custom_target(build_libs)
 set(od_libraries "rt")
 
-# YB: Add YugabyteDB utility libraries for tcmalloc profiling and other utilities
-list(APPEND od_libraries "yb_util")
+# YB: Add YugabyteDB utility libraries for tcmalloc profiling and other utilities.
+# The standalone build (standalone/CMakeLists.txt) has no yb_util; its only
+# users are behind YB_GOOGLE_TCMALLOC, which that build does not define.
+if(NOT YB_ODYSSEY_STANDALONE)
+    list(APPEND od_libraries "yb_util")
+endif()
 
 # debian build
 option(BUILD_DEBIAN "Enable Debian Build" OFF)

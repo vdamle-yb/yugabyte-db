@@ -48,14 +48,13 @@ static inline int od_backend_terminate(od_server_t *server)
 #else // YB_SUPPORT_FOUND
 
 	/*
-	 * YB: Use a direct write() on the raw fd instead of machine_write()
-	 * since this function is called with locks held and we can't
-	 * yield the coroutine here.
+	 * YB: Use a single write attempt instead of machine_write() since this
+	 * function is called with locks held and we can't yield the coroutine
+	 * here. It must still go through TLS if the backend connection has it.
 	 */
-	int fd = machine_fd(server->io.io);
 	void *data = machine_msg_data(msg);
 	int size = machine_msg_size(msg);
-	ssize_t rc = write(fd, data, size);
+	ssize_t rc = yb_machine_write_nowait(server->io.io, data, size);
 	machine_msg_free(msg);
 	return (rc == size) ? 0 : -1;
 #endif // YB_SUPPORT_FOUND

@@ -92,6 +92,8 @@ struct od_config {
 	/* YB */
 	int yb_ysql_max_connections;
 	int yb_use_auth_backend;
+	int yb_use_login_function;
+	int TEST_yb_skip_password_check;
 	int yb_cert_auth;
 	int yb_enable_multi_route_pool;
 	int yb_optimized_session_parameters;

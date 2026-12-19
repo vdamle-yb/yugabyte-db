@@ -60,6 +60,8 @@ void od_config_init(od_config_t *config)
 
 	/* YB */
 	config->yb_use_auth_backend = true;
+	config->yb_use_login_function = false;
+	config->TEST_yb_skip_password_check = false;
 	config->yb_cert_auth = true;
 	config->yb_enable_multi_route_pool = true;
 	// Same default as the value of ysql_max_connections.
@@ -172,6 +174,25 @@ static void od_config_listen_free(od_config_listen_t *config)
 
 int od_config_validate(od_config_t *config, od_logger_t *logger)
 {
+	/*
+	 * YB: With the login function, conn mgr authenticates clients itself
+	 * and its control connections are reused across logins.
+	 */
+	if (config->yb_use_login_function && config->yb_use_auth_backend) {
+		od_error(logger, "config", NULL, NULL,
+			 "yb_use_login_function needs yb_use_auth_backend no");
+		return -1;
+	}
+	if (config->TEST_yb_skip_password_check &&
+	    !config->yb_use_login_function) {
+		od_error(logger, "config", NULL, NULL,
+			 "TEST_yb_skip_password_check needs yb_use_login_function yes");
+		return -1;
+	}
+	if (config->TEST_yb_skip_password_check)
+		od_log(logger, "config", NULL, NULL,
+		       "WARNING: TEST_yb_skip_password_check is on, clients log in without a password");
+
 	/* workers */
 	if (config->workers <= 0) {
 		od_error(logger, "config", NULL, NULL, "bad workers number");
@@ -380,6 +401,9 @@ void od_config_print(od_config_t *config, od_logger_t *logger)
 
 	od_log(logger, "config", NULL, NULL, "yb_use_auth_backend     %s",
 	       od_config_yes_no(config->yb_use_auth_backend));
+
+	od_log(logger, "config", NULL, NULL, "yb_use_login_function   %s",
+	       od_config_yes_no(config->yb_use_login_function));
 
 	od_log(logger, "config", NULL, NULL, "yb_cert_auth            %s",
 	       od_config_yes_no(config->yb_cert_auth));
