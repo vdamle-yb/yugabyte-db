@@ -282,6 +282,13 @@ machine_tls_t *od_tls_backend(od_tls_opts_t *opts)
 			return NULL;
 		}
 	}
+	if (opts->yb_tls_server_name) {
+		rc = machine_tls_set_server(tls, opts->yb_tls_server_name);
+		if (rc == -1) {
+			machine_tls_free(tls);
+			return NULL;
+		}
+	}
 	return tls;
 }
 

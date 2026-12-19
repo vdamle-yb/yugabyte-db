@@ -158,6 +158,12 @@ od_rule_storage_t *od_rules_storage_copy(od_rule_storage_t *storage)
 		if (copy->tls_opts->tls_protocols == NULL)
 			goto error;
 	}
+	if (storage->tls_opts->yb_tls_server_name) {
+		copy->tls_opts->yb_tls_server_name =
+			strdup(storage->tls_opts->yb_tls_server_name);
+		if (copy->tls_opts->yb_tls_server_name == NULL)
+			goto error;
+	}
 
 	if (storage->endpoints_count) {
 		copy->endpoints_count = storage->endpoints_count;

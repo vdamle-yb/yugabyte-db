@@ -71,6 +71,10 @@ od_retcode_t od_tls_opts_free(od_tls_opts_t *opts)
 		free(opts->yb_tls_passphrase_command);
 	}
 
+	if (opts->yb_tls_server_name) {
+		free(opts->yb_tls_server_name);
+	}
+
 	free(opts);
 	return OK_RESPONSE;
 }

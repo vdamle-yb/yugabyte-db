@@ -254,6 +254,8 @@ MACHINE_API int machine_connect(machine_io_t *, struct sockaddr *,
 
 MACHINE_API int machine_connected(machine_io_t *);
 
+MACHINE_API void yb_machine_set_local_address(machine_io_t *, struct in_addr);
+
 MACHINE_API int machine_bind(machine_io_t *, struct sockaddr *, int);
 
 MACHINE_API int machine_accept(machine_io_t *, machine_io_t **, int backlog,

@@ -106,6 +106,12 @@ struct od_config {
 	_Atomic int yb_tcmalloc_gc_interval;
 	_Atomic int yb_backend_drain_timeout_ms;
 	char *yb_data_directory;
+	/*
+	 * IPv4 address that TCP connections to the server are made from. It
+	 * gives the pooler a client address of its own for a pg_hba.conf line
+	 * when it shares the server's host. Unset: the kernel picks.
+	 */
+	char *yb_backend_source_address;
 };
 
 void od_config_init(od_config_t *);

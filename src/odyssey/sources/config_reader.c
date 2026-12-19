@@ -166,6 +166,8 @@ typedef enum {
 	OD_YB_WAIT_FOR_RFQ_ON_SYNC,
 	OD_YB_BACKEND_DRAIN_TIMEOUT_MS,
 	OD_YB_DATA_DIRECTORY,
+	OD_YB_TLS_SERVER_NAME,
+	OD_YB_BACKEND_SOURCE_ADDRESS,
 	OD_YB_LTLS_MAX_PROTOCOL_VERSION,
 	OD_YB_LTLS_PREFER_SERVER_CIPHERS,
 	OD_YB_LTLS_ECDH_CURVE,
@@ -371,6 +373,8 @@ static od_keyword_t od_config_keywords[] = {
 	od_keyword("yb_backend_drain_timeout_ms",
 		   OD_YB_BACKEND_DRAIN_TIMEOUT_MS),
 	od_keyword("yb_data_directory", OD_YB_DATA_DIRECTORY),
+	od_keyword("yb_tls_server_name", OD_YB_TLS_SERVER_NAME),
+	od_keyword("yb_backend_source_address", OD_YB_BACKEND_SOURCE_ADDRESS),
 	/* TLS */
 	od_keyword("yb_tls_max_protocol_version", OD_YB_LTLS_MAX_PROTOCOL_VERSION),
 	od_keyword("yb_tls_prefer_server_ciphers",
@@ -1012,6 +1016,13 @@ static int od_config_reader_storage(od_config_reader_t *reader,
 		case OD_LTLS_PROTOCOLS:
 			if (!od_config_reader_string(
 				    reader, &storage->tls_opts->tls_protocols))
+				return NOT_OK_RESPONSE;
+			continue;
+		/* yb_tls_server_name */
+		case OD_YB_TLS_SERVER_NAME:
+			if (!od_config_reader_string(
+				    reader,
+				    &storage->tls_opts->yb_tls_server_name))
 				return NOT_OK_RESPONSE;
 			continue;
 		/* server_max_routing */
@@ -2740,6 +2751,14 @@ static int od_config_reader_parse(od_config_reader_t *reader,
 			config->yb_backend_drain_timeout_ms = val;
 			continue;
 		}
+		/* yb_backend_source_address */
+		case OD_YB_BACKEND_SOURCE_ADDRESS:
+			if (!od_config_reader_string(
+				    reader,
+				    &config->yb_backend_source_address)) {
+				goto error;
+			}
+			continue;
 		/* yb_data_directory */
 		case OD_YB_DATA_DIRECTORY:
 			if (!od_config_reader_string(

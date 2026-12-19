@@ -52,6 +52,11 @@ struct od_tls_opts {
 	char *yb_tls_cipher_list;
 	/* Command that prints the passphrase for an encrypted tls_key_file. */
 	char *yb_tls_passphrase_command;
+	/*
+	 * Storage only: the name sent as SNI, which the server certificate's
+	 * common name must then match.
+	 */
+	char *yb_tls_server_name;
 };
 
 typedef struct od_tls_opts od_tls_opts_t;

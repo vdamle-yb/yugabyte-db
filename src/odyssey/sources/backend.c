@@ -1346,6 +1346,15 @@ static inline int od_backend_connect_to(od_server_t *server, char *context,
 		time_resolve = machine_time_us() - time_connect_start;
 	}
 
+	if (instance->config.yb_backend_source_address &&
+	    saddr->sa_family == AF_INET) {
+		struct in_addr source;
+		/* od_config_validate() checked that it parses */
+		inet_pton(AF_INET, instance->config.yb_backend_source_address,
+			  &source);
+		yb_machine_set_local_address(server->io.io, source);
+	}
+
 	/* connect to server */
 	rc = machine_connect(server->io.io, saddr, UINT32_MAX);
 	if (ai) {

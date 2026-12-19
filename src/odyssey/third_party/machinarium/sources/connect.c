@@ -38,6 +38,16 @@ static int mm_connect(mm_io_t *io, struct sockaddr *sa, uint32_t time_ms)
 	if (rc == -1)
 		goto error;
 
+	/* YB: connect from a chosen local address */
+	if (io->yb_local_addr_set && sa->sa_family == AF_INET) {
+		rc = mm_socket_bind(io->fd,
+				    (struct sockaddr *)&io->yb_local_addr);
+		if (rc == -1) {
+			mm_errno_set(errno);
+			goto error;
+		}
+	}
+
 	/* start connection */
 	rc = mm_socket_connect(io->fd, sa);
 	if (rc == 0) {
@@ -105,6 +115,20 @@ MACHINE_API int machine_connect(machine_io_t *obj, struct sockaddr *sa,
 	if (rc == -1)
 		return -1;
 	return 0;
+}
+
+/*
+ * YB: Make the next machine_connect() to an IPv4 address come from
+ * local_addr, with a port the kernel picks.
+ */
+MACHINE_API void yb_machine_set_local_address(machine_io_t *obj,
+					      struct in_addr local_addr)
+{
+	mm_io_t *io = mm_cast(mm_io_t *, obj);
+	memset(&io->yb_local_addr, 0, sizeof(io->yb_local_addr));
+	io->yb_local_addr.sin_family = AF_INET;
+	io->yb_local_addr.sin_addr = local_addr;
+	io->yb_local_addr_set = 1;
 }
 
 MACHINE_API int machine_connected(machine_io_t *obj)

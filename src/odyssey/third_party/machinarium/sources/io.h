@@ -73,6 +73,9 @@ struct mm_io {
 	char tls_error_msg[YB_MAX_ERROR_MSG_LENGTH];
 	/* connect */
 	int connected;
+	/* YB: Local address to connect from, when yb_local_addr_set. */
+	int yb_local_addr_set;
+	struct sockaddr_in yb_local_addr;
 	/* accept */
 	int accepted;
 	int accept_listen;

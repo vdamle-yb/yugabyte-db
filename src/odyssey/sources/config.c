@@ -6,6 +6,8 @@
  * Scalable PostgreSQL connection pooler.
  */
 
+#include <arpa/inet.h>
+
 #include <kiwi.h>
 #include <machinarium.h>
 #include <odyssey.h>
@@ -74,6 +76,7 @@ void od_config_init(od_config_t *config)
 	config->yb_wait_for_rfq_on_sync = true;
 	config->yb_backend_drain_timeout_ms = 100;
 	config->yb_data_directory = NULL;
+	config->yb_backend_source_address = NULL;
 
 	od_list_init(&config->listen);
 }
@@ -132,6 +135,8 @@ void od_config_free(od_config_t *config)
 	}
 	if (config->yb_data_directory)
 		free(config->yb_data_directory);
+	if (config->yb_backend_source_address)
+		free(config->yb_backend_source_address);
 }
 
 od_config_listen_t *od_config_listen_add(od_config_t *config)
@@ -192,6 +197,15 @@ int od_config_validate(od_config_t *config, od_logger_t *logger)
 	if (config->TEST_yb_skip_password_check)
 		od_log(logger, "config", NULL, NULL,
 		       "WARNING: TEST_yb_skip_password_check is on, clients log in without a password");
+	if (config->yb_backend_source_address) {
+		struct in_addr addr;
+		if (inet_pton(AF_INET, config->yb_backend_source_address,
+			      &addr) != 1) {
+			od_error(logger, "config", NULL, NULL,
+				 "yb_backend_source_address must be an IPv4 address");
+			return -1;
+		}
+	}
 
 	/* workers */
 	if (config->workers <= 0) {
@@ -438,6 +452,11 @@ void od_config_print(od_config_t *config, od_logger_t *logger)
 	od_log(logger, "config", NULL, NULL,
 	       "yb_alter_guc_stale_backend_ttl_ms     %d",
 	       config->yb_alter_guc_stale_backend_ttl_ms);
+
+	if (config->yb_backend_source_address)
+		od_log(logger, "config", NULL, NULL,
+		       "yb_backend_source_address   %s",
+		       config->yb_backend_source_address);
 
 	od_log(logger, "config", NULL, NULL,
 	       "yb_max_prepared_statements     %d",
