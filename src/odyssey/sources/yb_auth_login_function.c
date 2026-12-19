@@ -171,7 +171,7 @@ static int yb_login_read_row(yb_login_reply_t *reply, char *data, uint32_t size)
  * One of yb_cm.session()'s parameters. A reported one becomes a
  * ParameterStatus for the client; one from the client's startup packet is
  * kept to be set on each backend the client uses, see
- * od_frontend_setup_params().
+ * od_frontend_setup_params(). The logical client version is neither.
  */
 static int yb_login_read_parameter(od_client_t *client, yb_login_reply_t *reply,
 				   char *data, uint32_t size)
@@ -185,6 +185,25 @@ static int yb_login_read_parameter(od_client_t *client, yb_login_reply_t *reply,
 	if (kiwi_fe_read_yb_parameter(data, size, &name, &name_len, &value,
 				      &value_len, &flags) == -1)
 		return -1;
+
+	/*
+	 * The version the client starts under, which the auth backend's startup
+	 * gives in the other login mode. A control connection's own is from
+	 * when that connection started.
+	 */
+	if (strcmp(name, YB_LOGICAL_CLIENT_VERSION_STR) == 0) {
+		char *end;
+		long long version;
+
+		errno = 0;
+		version = strtoll(value, &end, 10);
+		if (errno != 0 || end == value || *end != '\0' || version < 0)
+			return -1;
+		client->yb_logical_client_version = version;
+		yb_od_router_expire_stale_lcv_servers(client->global->router,
+						      version);
+		return 0;
+	}
 
 	if (flags & YB_PARAM_STATUS_REPORT_ENABLED) {
 		machine_msg_t *appended = kiwi_be_write_parameter_status(
