@@ -102,6 +102,12 @@ struct od_client {
 	uint64_t client_id;
 	int64_t yb_db_oid;
 	int64_t yb_user_oid;
+	/*
+	 * YB: CONNECTION LIMIT of the client's role and database, when Postgres
+	 * sent them with the login. -1: none to enforce. See od_router_route().
+	 */
+	int yb_role_conn_limit;
+	int yb_db_conn_limit;
 	kiwi_fe_error_t *deploy_err;
 
 	bool yb_is_authenticating;
@@ -199,6 +205,8 @@ static inline void od_client_init(od_client_t *client)
 	client->client_id = 0;
 	client->yb_db_oid = -1;
 	client->yb_user_oid = -1;
+	client->yb_role_conn_limit = -1;
+	client->yb_db_conn_limit = -1;
 	client->deploy_err = NULL;
 
 	client->yb_is_authenticating = false;

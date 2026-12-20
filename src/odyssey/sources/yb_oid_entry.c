@@ -311,6 +311,20 @@ int yb_handle_oid_pkt_client(od_instance_t *instance, od_client_t *client,
 	if (read_oid_pkt(msg, instance, &oid_type, &oid_val) == -1)
 		return -1;
 
+	/*
+	 * YB: A connection limit, not an oid, from a Postgres that leaves the
+	 * counting of this pooler's clients to it: 'c' the role's, 'C' the
+	 * database's. Read ahead of the check below, because 0 is a limit.
+	 */
+	if (oid_type == 'c') {
+		client->yb_role_conn_limit = (int32_t)oid_val;
+		return 0;
+	}
+	if (oid_type == 'C') {
+		client->yb_db_conn_limit = (int32_t)oid_val;
+		return 0;
+	}
+
 	/* Do nothing for a logical connection failure */
 	if (oid_val == YB_INVALID_OID_IN_PKT)
 		return 0;

@@ -3416,6 +3416,19 @@ void od_frontend(void *arg)
 					client->rule->client_max :
 					-1);
 			break;
+		case OD_ROUTER_ERROR_YB_ROLE_CONN_LIMIT:
+			/* YB: Postgres's own refusal, for the limit it sent */
+			od_frontend_fatal_forward(
+				client, KIWI_TOO_MANY_CONNECTIONS,
+				"too many connections for role \"%s\"",
+				client->startup.user.value);
+			break;
+		case OD_ROUTER_ERROR_YB_DB_CONN_LIMIT:
+			od_frontend_fatal_forward(
+				client, KIWI_TOO_MANY_CONNECTIONS,
+				"too many connections for database \"%s\"",
+				client->startup.database.value);
+			break;
 		case OD_ROUTER_ERROR_REPLICATION:
 			od_error(
 				&instance->logger, "startup", client, NULL,

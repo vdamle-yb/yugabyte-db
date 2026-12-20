@@ -605,6 +605,24 @@ void yb_route_pool_update_name(od_router_t *router, int obj_type, int oid,
 	od_route_pool_foreach(&router->route_pool, yb_update_name, argv);
 }
 
+/* YB: add up the clients of one role, and of one database, over the routes */
+static inline int yb_count_clients_cb(od_route_t *route, void **argv)
+{
+	od_client_t *client = argv[0];
+	int *role_clients = argv[1];
+	int *db_clients = argv[2];
+
+	od_route_lock(route);
+	int clients = od_client_pool_total(&route->client_pool);
+	od_route_unlock(route);
+
+	if (route->id.yb_user_oid == client->yb_user_oid)
+		*role_clients += clients;
+	if (route->id.yb_db_oid == client->yb_db_oid)
+		*db_clients += clients;
+	return 0;
+}
+
 od_router_status_t od_router_route(od_router_t *router, od_client_t *client)
 {
 	kiwi_be_startup_t *startup = &client->startup;
@@ -785,6 +803,36 @@ od_router_status_t od_router_route(od_router_t *router, od_client_t *client)
 
 	od_rules_ref(rule);
 
+	/*
+	 * YB: CONNECTION LIMIT of the client's role and database, which Postgres
+	 * sent with the login. Postgres counts backends, and this pooler's
+	 * clients share those, so the clients are counted here. The router stays
+	 * locked until the client is in its pool, so that two logins cannot both
+	 * take the last place.
+	 */
+	bool yb_conn_limited = client->yb_role_conn_limit >= 0 ||
+			       client->yb_db_conn_limit >= 0;
+	if (yb_conn_limited) {
+		int role_clients = 0;
+		int db_clients = 0;
+		void *argv[] = { client, &role_clients, &db_clients };
+		od_router_status_t ret = OD_ROUTER_OK;
+
+		od_route_pool_foreach(&router->route_pool, yb_count_clients_cb,
+				      argv);
+		if (client->yb_role_conn_limit >= 0 &&
+		    role_clients >= client->yb_role_conn_limit)
+			ret = OD_ROUTER_ERROR_YB_ROLE_CONN_LIMIT;
+		else if (client->yb_db_conn_limit >= 0 &&
+			 db_clients >= client->yb_db_conn_limit)
+			ret = OD_ROUTER_ERROR_YB_DB_CONN_LIMIT;
+		if (ret != OD_ROUTER_OK) {
+			od_rules_unref(rule);
+			od_router_unlock(router);
+			return ret;
+		}
+	}
+
 	od_route_lock(route);
 
 	/* increase counter of new tot tcp connections */
@@ -809,7 +857,8 @@ od_router_status_t od_router_route(od_router_t *router, od_client_t *client)
 		}
 		return ret;
 	}
-	od_router_unlock(router);
+	if (!yb_conn_limited)
+		od_router_unlock(router);
 
 	/* add client to route client pool */
 	od_client_pool_set(&route->client_pool, client, OD_CLIENT_PENDING);
@@ -817,6 +866,8 @@ od_router_status_t od_router_route(od_router_t *router, od_client_t *client)
 	client->route = route;
 
 	od_route_unlock(route);
+	if (yb_conn_limited)
+		od_router_unlock(router);
 	return OD_ROUTER_OK;
 }
 

@@ -110,6 +110,8 @@ typedef enum {
 	OD_ROUTER_ERROR_TIMEDOUT,
 	OD_ROUTER_ERROR_REPLICATION,
 	OD_ROUTER_INSUFFICIENT_ACCESS,
+	OD_ROUTER_ERROR_YB_ROLE_CONN_LIMIT,
+	OD_ROUTER_ERROR_YB_DB_CONN_LIMIT,
 } od_router_status_t;
 
 static inline char *od_router_status_to_str(od_router_status_t status)
@@ -129,6 +131,10 @@ static inline char *od_router_status_to_str(od_router_status_t status)
 		return "OD_ROUTER_ERROR_TIMEDOUT";
 	case OD_ROUTER_ERROR_REPLICATION:
 		return "OD_ROUTER_ERROR_REPLICATION";
+	case OD_ROUTER_ERROR_YB_ROLE_CONN_LIMIT:
+		return "OD_ROUTER_ERROR_YB_ROLE_CONN_LIMIT";
+	case OD_ROUTER_ERROR_YB_DB_CONN_LIMIT:
+		return "OD_ROUTER_ERROR_YB_DB_CONN_LIMIT";
 	default:
 		return "unkonown";
 	}
