@@ -32,6 +32,18 @@ machine_tls_t *od_tls_frontend(od_config_listen_t *config)
 		break;
 	}
 
+#ifdef YB_CM_STANDALONE
+	/*
+	 * YB: Ask a client for a certificate only when there is a CA to check it
+	 * against, as Postgres does. Asked without one, a client that holds any
+	 * certificate sends it (libpq does), and the handshake fails on it.
+	 */
+	if (config->tls_opts->tls_ca_file == NULL &&
+	    (config->tls_opts->tls_mode == OD_CONFIG_TLS_ALLOW ||
+	     config->tls_opts->tls_mode == OD_CONFIG_TLS_REQUIRE))
+		machine_tls_set_verify(tls, "none");
+#endif
+
 	if (config->tls_opts->tls_ca_file) {
 		rc = machine_tls_set_ca_file(tls,
 					     config->tls_opts->tls_ca_file);
