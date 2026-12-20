@@ -20,30 +20,28 @@ int od_scram_parse_verifier(od_scram_state_t *scram_state, char *verifier)
 	uint8_t *salt = NULL;
 	uint8_t *stored_key = NULL;
 	uint8_t *server_key = NULL;
-	/* YB: strtok_r, logins run on several worker threads at once */
-	char *yb_saveptr = NULL;
 
 	value = strdup(verifier);
 	if (value == NULL)
 		return -1;
 
-	scheme = strtok_r(value, "$", &yb_saveptr);
+	scheme = strtok(value, "$");
 	if (scheme == NULL)
 		goto error;
 
-	iterations_raw = strtok_r(NULL, ":", &yb_saveptr);
+	iterations_raw = strtok(NULL, ":");
 	if (iterations_raw == NULL)
 		goto error;
 
-	salt_raw = strtok_r(NULL, "$", &yb_saveptr);
+	salt_raw = strtok(NULL, "$");
 	if (salt_raw == NULL)
 		goto error;
 
-	stored_key_raw = strtok_r(NULL, ":", &yb_saveptr);
+	stored_key_raw = strtok(NULL, ":");
 	if (stored_key_raw == NULL)
 		goto error;
 
-	server_key_raw = strtok_r(NULL, "", &yb_saveptr);
+	server_key_raw = strtok(NULL, "");
 	if (server_key_raw == NULL)
 		goto error;
 

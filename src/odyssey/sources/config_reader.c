@@ -150,8 +150,6 @@ typedef enum {
 
 	/* YB */
 	OD_YB_USE_AUTH_BACKEND,
-	OD_YB_USE_LOGIN_FUNCTION,
-	OD_YB_TEST_SKIP_PASSWORD_CHECK,
 	OD_YB_CERT_AUTH,
 	OD_YB_ENABLE_MULTI_ROUTE_POOL,
 	OD_YB_YSQL_MAX_CONNECTIONS,
@@ -350,9 +348,6 @@ static od_keyword_t od_config_keywords[] = {
 
 	/* YB */
 	od_keyword("yb_use_auth_backend", OD_YB_USE_AUTH_BACKEND),
-	od_keyword("yb_use_login_function", OD_YB_USE_LOGIN_FUNCTION),
-	od_keyword("TEST_yb_skip_password_check",
-		   OD_YB_TEST_SKIP_PASSWORD_CHECK),
 	od_keyword("yb_cert_auth", OD_YB_CERT_AUTH),
 	od_keyword("yb_enable_multi_route_pool", OD_YB_ENABLE_MULTI_ROUTE_POOL),
 	od_keyword("yb_ysql_max_connections", OD_YB_YSQL_MAX_CONNECTIONS),
@@ -2635,21 +2630,6 @@ static int od_config_reader_parse(od_config_reader_t *reader,
 		case OD_YB_USE_AUTH_BACKEND:
 			if (!od_config_reader_yes_no(reader,
 						     &config->yb_use_auth_backend)) {
-				goto error;
-			}
-			continue;
-		/* yb_use_login_function */
-		case OD_YB_USE_LOGIN_FUNCTION:
-			if (!od_config_reader_yes_no(
-				    reader, &config->yb_use_login_function)) {
-				goto error;
-			}
-			continue;
-		/* TEST_yb_skip_password_check */
-		case OD_YB_TEST_SKIP_PASSWORD_CHECK:
-			if (!od_config_reader_yes_no(
-				    reader,
-				    &config->TEST_yb_skip_password_check)) {
 				goto error;
 			}
 			continue;

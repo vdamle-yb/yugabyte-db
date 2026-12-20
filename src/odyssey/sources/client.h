@@ -121,9 +121,6 @@ struct od_client {
 	 */
 	od_client_t *yb_external_client;
 
-	/* Only set while yb_auth_frontend_login_function() runs. */
-	struct yb_login_reply *yb_login_reply;
-
 	/* 
 	 * YB: logical client version of the client. This field is populated 
 	 * after successful authentication via auth backend or passthrough
@@ -206,7 +203,6 @@ static inline void od_client_init(od_client_t *client)
 
 	client->yb_is_authenticating = false;
 	client->yb_external_client = NULL;
-	client->yb_login_reply = NULL;
 	client->yb_logical_client_version = 0;
 	yb_prepared_statement_init(&client->yb_unnamed_prep_stmt);
 	client->yb_client_cert_der = NULL;
